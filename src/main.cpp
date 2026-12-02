@@ -293,13 +293,13 @@ drawPyramid(vp, oPos.x, oPos.y, 0.0f, w, h, 30.0f, rot, 0.95f, 0.2f, 0.25f);
 drawSlope(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, flipX, flipY, 0.25f, 0.6f, 0.95f);
 } else if (gObj->m_objectType == GameObjectType::Solid) {
 drawBox(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, 0.2f, 0.55f, 0.95f, true);
-} else if (gObj->m_objectType == GameObjectType::Portal) {
-drawBox(vp, oPos.x, oPos.y, 0.0f, 16.0f, 75.0f, 55.0f, rot, 0.85f, 0.25f, 0.95f, true);
-} else if (gObj->m_objectType == GameObjectType::Collectible) {
-drawBox(vp, oPos.x, oPos.y, 0.0f, 22.0f, 22.0f, 8.0f, rot, 1.0f, 0.8f, 0.1f, true);
 } else if (gObj->m_objectType != GameObjectType::Decoration) {
-// Orbes, pads y cualquier objeto interactivo nuevo de 2.2
+// Portales, orbes, pads y monedas según su tamaño real
+if (h > 55.0f) {
+drawBox(vp, oPos.x, oPos.y, 0.0f, 16.0f, h, 55.0f, rot, 0.85f, 0.25f, 0.95f, true);
+} else {
 drawBox(vp, oPos.x, oPos.y, 0.0f, 18.0f, 18.0f, 18.0f, rot + 45.0f, 1.0f, 0.85f, 0.15f, true);
+}
 }
 }
 }
