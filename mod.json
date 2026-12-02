@@ -1,0 +1,12 @@
+{
+	"geode": "6.0.0",
+	"gd": {
+		"android": "2.2091",
+		"win": "2.2091"
+	},
+	"version": "v1.0.0",
+	"id": "esquits2103play.geome3dash",
+	"name": "Geome3Dash",
+	"developer": "Esquits2103play",
+	"description": "Remake en 3D para Geometry Dash"
+}
