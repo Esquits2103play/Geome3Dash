@@ -10,9 +10,14 @@ class $modify(MyPlayLayer, PlayLayer) {
         }
 
         if (this->m_objectLayer) {
-            this->m_objectLayer->setRotation3D(CCVertex3F(-25.0f, 15.0f, 0.0f));
+            if (auto camera = this->m_objectLayer->getCamera()) {
+                float eyeX, eyeY, eyeZ;
+                camera->getEyeXYZ(&eyeX, &eyeY, &eyeZ);
+                camera->setEyeXYZ(eyeX - 180.0f, eyeY - 120.0f, eyeZ + 150.0f);
+            }
         }
 
         return true;
     }
 };
+
