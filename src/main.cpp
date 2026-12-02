@@ -1,5 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <algorithm>
+#include <cmath>
 
 using namespace geode::prelude;
 
@@ -62,13 +64,11 @@ public:
     void drawCube(const kmMat4& vp, float cx, float cy, float cz, float size, float rotZ, float r, float g, float b) {
         float h = size * 0.5f;
 
-        // 8 vértices del cubo
         kmVec3 pts[8] = {
             {-h, -h, -h}, { h, -h, -h}, { h,  h, -h}, {-h,  h, -h},
             {-h, -h,  h}, { h, -h,  h}, { h,  h,  h}, {-h,  h,  h}
         };
 
-        // Matriz modelo (traslación + rotación Z)
         kmMat4 trans, rot, model, mvp;
         kmMat4Translation(&trans, cx, cy, cz);
         kmMat4RotationZ(&rot, CC_DEGREES_TO_RADIANS(-rotZ));
@@ -77,17 +77,15 @@ public:
 
         glUniformMatrix4fv(m_mvpLoc, 1, GL_FALSE, mvp.mat);
 
-        // Índices de las 6 caras (36 vértices)
         const int idx[36] = {
-            4,5,6, 4,6,7, // Frente (más claro)
+            4,5,6, 4,6,7, // Frente
             1,0,3, 1,3,2, // Atrás
-            3,7,6, 3,6,2, // Arriba (brillo)
-            0,1,5, 0,5,4, // Abajo (sombra)
+            3,7,6, 3,6,2, // Arriba
+            0,1,5, 0,5,4, // Abajo
             1,2,6, 1,6,5, // Derecha
             0,4,7, 0,7,3  // Izquierda
         };
 
-        // Sombreado por cara para notar el volumen 3D
         const float shade[6] = { 1.0f, 0.55f, 1.15f, 0.45f, 0.8f, 0.7f };
 
         GLfloat verts[36 * 3];
@@ -120,7 +118,6 @@ public:
 
         CCPoint pPos = m_playLayer->m_player1->getPosition();
 
-        // Matrices de proyección 3D y cámara siguiendo al jugador
         kmMat4 proj, view, vp;
         kmMat4PerspectiveProjection(&proj, 60.0f, aspect, 1.0f, 2500.0f);
 
@@ -130,7 +127,6 @@ public:
         kmMat4LookAt(&view, &eye, &center, &up);
         kmMat4Multiply(&vp, &proj, &view);
 
-        // Preparamos estado OpenGL para 3D
         glEnable(GL_DEPTH_TEST);
         glClear(GL_DEPTH_BUFFER_BIT);
 
@@ -138,31 +134,26 @@ public:
         glEnableVertexAttribArray(0);
         glEnableVertexAttribArray(1);
 
-        // 1. Dibujamos el cubo del jugador en 3D (color verde/cian brillante)
+        // 1. Cubo del jugador en 3D
         drawCube(vp, pPos.x, pPos.y, 0.0f, 30.0f, m_playLayer->m_player1->getRotation(), 0.2f, 0.95f, 0.4f);
 
-        // 2. Dibujamos los objetos cercanos del nivel en 3D
+        // 2. Objetos cercanos del nivel en 3D
         if (m_playLayer->m_objects) {
-            CCObject* obj = nullptr;
-            CCARRAY_FOREACH(m_playLayer->m_objects, obj) {
-                auto gObj = static_cast<GameObject*>(obj);
+            for (auto gObj : CCArrayExt<GameObject*>(m_playLayer->m_objects)) {
                 if (!gObj) continue;
 
                 CCPoint oPos = gObj->getPosition();
-                // Solo renderizamos lo que está cerca del jugador para mantener 60+ FPS
                 if (std::abs(oPos.x - pPos.x) > 650.0f) continue;
 
                 if (gObj->m_objectType == GameObjectType::Hazard) {
-                    // Pinchos en rojo
                     drawCube(vp, oPos.x, oPos.y, 0.0f, 24.0f, gObj->getRotation(), 0.95f, 0.2f, 0.25f);
                 } else if (gObj->m_objectType == GameObjectType::Solid) {
-                    // Bloques sólidos en azul/morado
                     drawCube(vp, oPos.x, oPos.y, 0.0f, 30.0f, gObj->getRotation(), 0.35f, 0.45f, 0.95f);
                 }
             }
         }
 
-        // 3. Dibujamos el suelo en 3D debajo del jugador
+        // 3. Suelo base en 3D
         drawCube(vp, pPos.x + 150.0f, -15.0f, 0.0f, 30.0f, 0.0f, 0.15f, 0.2f, 0.35f);
 
         glDisableVertexAttribArray(0);
@@ -177,12 +168,10 @@ class $modify(MyPlayLayer, PlayLayer) {
             return false;
         }
 
-        // Ocultamos ligeramente la capa 2D para que resalte la vista 3D
         if (this->m_objectLayer) {
             this->m_objectLayer->setVisible(false);
         }
 
-        // Añadimos nuestro renderizador 3D encima
         auto layer3d = Layer3D::create(this);
         layer3d->setZOrder(100);
         this->addChild(layer3d);
