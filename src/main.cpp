@@ -285,18 +285,21 @@ if (std::abs(oPos.x - pPos.x) > 750.0f) continue;
 float w = std::max(10.0f, gObj->getContentSize().width * std::abs(gObj->getScaleX()));
 float h = std::max(10.0f, gObj->getContentSize().height * std::abs(gObj->getScaleY()));
 float rot = gObj->getRotation();
+bool flipX = gObj->getScaleX() < 0.0f;
+bool flipY = gObj->getScaleY() < 0.0f;
 if (gObj->m_objectType == GameObjectType::Hazard) {
 drawPyramid(vp, oPos.x, oPos.y, 0.0f, w, h, 30.0f, rot, 0.95f, 0.2f, 0.25f);
 } else if (gObj->m_objectType == GameObjectType::Slope) {
-drawSlope(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, gObj->isFlipX(), gObj->isFlipY(), 0.25f, 0.6f, 0.95f);
+drawSlope(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, flipX, flipY, 0.25f, 0.6f, 0.95f);
 } else if (gObj->m_objectType == GameObjectType::Solid) {
 drawBox(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, 0.2f, 0.55f, 0.95f, true);
-} else if (gObj->m_objectType == GameObjectType::Orb || gObj->m_objectType == GameObjectType::JumpPad) {
-drawBox(vp, oPos.x, oPos.y, 0.0f, 18.0f, 18.0f, 18.0f, rot + 45.0f, 1.0f, 0.85f, 0.15f, true);
 } else if (gObj->m_objectType == GameObjectType::Portal) {
 drawBox(vp, oPos.x, oPos.y, 0.0f, 16.0f, 75.0f, 55.0f, rot, 0.85f, 0.25f, 0.95f, true);
 } else if (gObj->m_objectType == GameObjectType::Collectible) {
 drawBox(vp, oPos.x, oPos.y, 0.0f, 22.0f, 22.0f, 8.0f, rot, 1.0f, 0.8f, 0.1f, true);
+} else if (gObj->m_objectType != GameObjectType::Decoration) {
+// Orbes, pads y cualquier objeto interactivo nuevo de 2.2
+drawBox(vp, oPos.x, oPos.y, 0.0f, 18.0f, 18.0f, 18.0f, rot + 45.0f, 1.0f, 0.85f, 0.15f, true);
 }
 }
 }
