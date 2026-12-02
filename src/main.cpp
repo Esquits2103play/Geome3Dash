@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/PlayerObject.hpp>
 #include <algorithm>
 #include <cmath>
 
@@ -25,6 +26,13 @@ static const char* FRAGMENT_SHADER = R"(
         gl_FragColor = v_color;
     }
 )";
+
+// Evita que el cubo 2D vuelva a aparecer por una milésima de segundo al morir
+class $modify(MyPlayerObject, PlayerObject) {
+    void setVisible(bool visible) {
+        PlayerObject::setVisible(false);
+    }
+};
 
 class Layer3D : public CCNode {
 public:
@@ -137,12 +145,9 @@ public:
         }
     }
 
-    // Dibuja un cubo con detalles 3D (ojos, boca y color secundario) respetando su rotación
     void drawDetailedCube(const kmMat4& vp, float cx, float cy, float cz, float rotZ, float rotY, float r1, float g1, float b1, float r2, float g2, float b2) {
-        // Cuerpo principal (color primario)
         drawBox(vp, cx, cy, cz, 30.0f, 30.0f, 30.0f, rotZ, r1, g1, b1, true, rotY);
 
-        // Calculamos vectores locales rotados para pegar la cara en el frente (Z+) y derecha (X+)
         float radZ = CC_DEGREES_TO_RADIANS(-rotZ);
         float c = std::cos(radZ);
         float s = std::sin(radZ);
@@ -155,23 +160,20 @@ public:
             };
         };
 
-        // Marco interior en la cara frontal (Z = +15.3) con color secundario
+        // Cara frontal con marco secundario, ojos y boca
         kmVec3 faceCenter = toWorld(0.0f, 0.0f, 15.2f);
         drawBox(vp, faceCenter.x, faceCenter.y, faceCenter.z, 22.0f, 22.0f, 1.0f, rotZ, r2, g2, b2, false, rotY);
 
-        // Ojos (relieve hacia afuera en Z = +16.2)
         kmVec3 eyeL = toWorld(-5.5f, 4.0f, 16.2f);
         kmVec3 eyeR = toWorld(5.5f, 4.0f, 16.2f);
         drawBox(vp, eyeL.x, eyeL.y, eyeL.z, 5.5f, 5.5f, 1.5f, rotZ, 0.1f, 0.1f, 0.12f, false, rotY);
         drawBox(vp, eyeR.x, eyeR.y, eyeR.z, 5.5f, 5.5f, 1.5f, rotZ, 0.1f, 0.1f, 0.12f, false, rotY);
 
-        // Pupilas brillantes
         kmVec3 pupL = toWorld(-5.0f, 4.5f, 17.0f);
         kmVec3 pupR = toWorld(6.0f, 4.5f, 17.0f);
         drawBox(vp, pupL.x, pupL.y, pupL.z, 2.0f, 2.0f, 0.8f, rotZ, 1.0f, 1.0f, 1.0f, false, rotY);
         drawBox(vp, pupR.x, pupR.y, pupR.z, 2.0f, 2.0f, 0.8f, rotZ, 1.0f, 1.0f, 1.0f, false, rotY);
 
-        // Boca estilo GD
         kmVec3 mouth = toWorld(0.0f, -5.5f, 16.2f);
         drawBox(vp, mouth.x, mouth.y, mouth.z, 13.0f, 4.0f, 1.5f, rotZ, 0.1f, 0.1f, 0.12f, false, rotY);
     }
@@ -285,16 +287,20 @@ drawBox(vp, pPos.x, pPos.y + 4.0f, 0.0f, 26.0f, 20.0f, 26.0f, rot, r1, g1, b1, t
 drawBox(vp, pPos.x - 8.0f, pPos.y - 10.0f, 8.0f, 8.0f, 10.0f, 8.0f, rot, r2, g2, b2, false, winRotY);
 drawBox(vp, pPos.x + 8.0f, pPos.y - 10.0f, -8.0f, 8.0f, 10.0f, 8.0f, rot, r2, g2, b2, false, winRotY);
 } else {
-// Cubo con cara 3D (ojos, boca y marco secundario)
 drawDetailedCube(vp, pPos.x, pPos.y, 0.0f, rot, winRotY, r1, g1, b1, r2, g2, b2);
 }
 }
 void draw() override {
 if (!m_playLayer || !m_playLayer->m_player1 || !m_shader) return;
+// Ocultamos el jugador 2D (también al morir) y los suelos 2D
 m_playLayer->m_player1->setVisible(false);
+m_playLayer->m_player1->setOpacity(0);
+if (m_playLayer->m_player2) {
+m_playLayer->m_player2->setVisible(false);
+m_playLayer->m_player2->setOpacity(0);
+}
 if (m_playLayer->m_groundLayer) m_playLayer->m_groundLayer->setVisible(false);
 if (m_playLayer->m_groundLayer2) m_playLayer->m_groundLayer2->setVisible(false);
-// Si completó el nivel, hacemos que el vehículo gire celebrando en 3D
 if (m_playLayer->m_hasCompletedLevel) {
 m_winSpin += 4.0f;
 } else {
@@ -303,7 +309,6 @@ m_winSpin = 0.0f;
 CCSize winSize = CCDirector::sharedDirector()->getWinSize();
 float aspect = winSize.width / winSize.height;
 CCPoint pPos = m_playLayer->m_player1->getPosition();
-// zNear en 10.0f elimina el parpadeo (Z-fighting) a distancia
 kmMat4 proj, view, vp;
 kmMat4PerspectiveProjection(&proj, 55.0f, aspect, 10.0f, 2500.0f);
 kmVec3 eye = { pPos.x - 45.0f, pPos.y + 65.0f, 255.0f };
@@ -315,7 +320,6 @@ glEnable(GL_DEPTH_TEST);
 glClear(GL_DEPTH_BUFFER_BIT);
 m_shader->use();
 ccGLEnableVertexAttribs(kCCVertexAttribFlag_Position | kCCVertexAttribFlag_Color);
-// Color primario y secundario reales de tu skin
 ccColor3B c1 = m_playLayer->m_player1->getColor();
 ccColor3B c2 = m_playLayer->m_player1->getSecondColor();
 float r1 = std::max(0.2f, c1.r / 255.0f);
@@ -324,7 +328,10 @@ float b1 = std::max(0.2f, c1.b / 255.0f);
 float r2 = std::max(0.2f, c2.r / 255.0f);
 float g2 = std::max(0.2f, c2.g / 255.0f);
 float b2 = std::max(0.2f, c2.b / 255.0f);
+// Si el jugador aún no ha explotado, lo dibujamos en 3D
+if (!m_playLayer->m_player1->m_isDead) {
 drawPlayerVehicle(vp, m_playLayer->m_player1, r1, g1, b1, r2, g2, b2, m_winSpin);
+}
 if (m_playLayer->m_objects) {
 for (auto gObj : CCArrayExt<GameObject*>(m_playLayer->m_objects)) {
 if (!gObj) continue;
@@ -341,7 +348,6 @@ drawPyramid(vp, oPos.x, oPos.y, 0.0f, w, h, 30.0f, rot, 0.95f, 0.2f, 0.25f);
 } else if (gObj->m_objectType == GameObjectType::Slope) {
 drawSlope(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, flipX, flipY, 0.25f, 0.6f, 0.95f);
 } else if (gObj->m_objectType == GameObjectType::Solid) {
-// Bloques con un núcleo interior sutil para que no se vean tan simples
 drawBox(vp, oPos.x, oPos.y, 0.0f, w, h, 45.0f, rot, 0.2f, 0.55f, 0.95f, true);
 if (w >= 28.0f && h >= 28.0f) {
 drawBox(vp, oPos.x, oPos.y, 0.0f, w * 0.65f, h * 0.65f, 46.5f, rot, 0.12f, 0.35f, 0.75f, false);
@@ -355,9 +361,9 @@ drawBox(vp, oPos.x, oPos.y, 0.0f, 18.0f, 18.0f, 18.0f, rot + 45.0f, 1.0f, 0.85f,
 }
 }
 }
-// Suelo 3D separado 2 unidades de la línea blanca para evitar cualquier parpadeo (Z-fighting)
-drawBox(vp, pPos.x + 250.0f, -62.0f, 0.0f, 1600.0f, 120.0f, 110.0f, 0.0f, 0.14f, 0.22f, 0.45f, false);
-drawBox(vp, pPos.x + 250.0f, -0.8f, 0.0f, 1600.0f, 1.5f, 112.0f, 0.0f, 0.9f, 0.95f, 1.0f, false);
+// Suelo 3D alineado exactamente en Y = 90.0f (donde apoyan los pies del cubo y la base de los pinchos)
+drawBox(vp, pPos.x + 250.0f, 28.0f, 0.0f, 1600.0f, 120.0f, 110.0f, 0.0f, 0.14f, 0.22f, 0.45f, false);
+drawBox(vp, pPos.x + 250.0f, 89.2f, 0.0f, 1600.0f, 1.5f, 112.0f, 0.0f, 0.9f, 0.95f, 1.0f, false);
 glDisable(GL_DEPTH_TEST);
 ccGLEnableVertexAttribs(kCCVertexAttribFlag_Position | kCCVertexAttribFlag_Color | kCCVertexAttribFlag_TexCoords);
 ccGLBindTexture2D(0);
