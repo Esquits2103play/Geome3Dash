@@ -4,23 +4,22 @@
 using namespace geode::prelude;
 
 class $modify(MyPlayLayer, PlayLayer) {
-    void update(float dt) {
-        PlayLayer::update(dt);
+    void visit() {
+        if (this->m_objectLayer && this->m_player1) {
+            CCPoint playerPos = this->m_player1->getPosition();
 
-        if (!this->m_objectLayer || !this->m_player1) return;
+            // Damos profundidad en Z al jugador
+            this->m_player1->setVertexZ(25.0f);
 
-        CCPoint playerPos = this->m_player1->getPosition();
+            if (auto camera = this->m_objectLayer->getCamera()) {
+                float targetX = playerPos.x + 100.0f;
+                float targetY = playerPos.y + 20.0f;
 
-        // Damos profundidad en Z al jugador
-        this->m_player1->setVertexZ(25.0f);
-
-        if (auto camera = this->m_objectLayer->getCamera()) {
-            float targetX = playerPos.x + 120.0f;
-            float targetY = playerPos.y + 30.0f;
-            float targetZ = 0.0f;
-
-            camera->setCenterXYZ(targetX, targetY, targetZ);
-            camera->setEyeXYZ(targetX - 180.0f, targetY + 90.0f, 220.0f);
+                camera->setCenterXYZ(targetX, targetY, 0.0f);
+                camera->setEyeXYZ(targetX - 160.0f, targetY + 110.0f, 180.0f);
+            }
         }
+
+        PlayLayer::visit();
     }
 };
